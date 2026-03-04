@@ -1,0 +1,66 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  createdAt DateTime @default(now())
+
+  instagramAccounts InstagramAccount[]
+  automations       Automation[]
+}
+
+model InstagramAccount {
+  id             String    @id @default(cuid())
+  userId         String
+  instagramId    String    @unique
+  username       String
+  accessToken    String
+  tokenExpiresAt DateTime?
+  createdAt      DateTime  @default(now())
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  automations Automation[]
+
+  @@index([userId])
+}
+
+model Automation {
+  id                 String   @id @default(cuid())
+  userId             String
+  instagramAccountId String
+  name               String
+  triggerType        String // e.g., "STORY_REPLY", "COMMENT"
+  keywords           String? // comma separated, etc.
+  dmMessage          String
+  commentReplies     String? // comma separated, etc.
+  isActive           Boolean  @default(true)
+  createdAt          DateTime @default(now())
+
+  user             User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  instagramAccount InstagramAccount @relation(fields: [instagramAccountId], references: [id], onDelete: Cascade)
+  logs             AutomationLog[]
+
+  @@index([userId])
+  @@index([instagramAccountId])
+}
+
+model AutomationLog {
+  id             String   @id @default(cuid())
+  automationId   String
+  triggeredBy    String // username of who triggered it
+  dmSent         Boolean  @default(false)
+  commentReplied Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  automation Automation @relation(fields: [automationId], references: [id], onDelete: Cascade)
+
+  @@index([automationId])
+}
