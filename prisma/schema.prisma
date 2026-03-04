@@ -3,15 +3,18 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 model User {
-  id        String   @id @default(cuid())
-  email     String   @unique
-  name      String?
-  createdAt DateTime @default(now())
+  id                String   @id @default(cuid())
+  email             String   @unique
+  name              String?
+  avatarUrl         String?
+  instagramUsername String?
+  createdAt         DateTime @default(now())
 
   instagramAccounts InstagramAccount[]
   automations       Automation[]
@@ -23,6 +26,11 @@ model InstagramAccount {
   instagramId    String    @unique
   username       String
   accessToken    String
+  pageId         String? // new
+  pageName       String? // new
+  profilePicUrl  String? // new
+  followersCount Int       @default(0) // new
+  isActive       Boolean   @default(true) // new
   tokenExpiresAt DateTime?
   createdAt      DateTime  @default(now())
 
@@ -37,11 +45,16 @@ model Automation {
   userId             String
   instagramAccountId String
   name               String
-  triggerType        String // e.g., "STORY_REPLY", "COMMENT"
-  keywords           String? // comma separated, etc.
+  triggerType        String // "SPECIFIC_KEYWORD" or "ANY_COMMENT"
+  keywords           String? // comma separated
+  postId             String? // new
+  postUrl            String? // new
   dmMessage          String
-  commentReplies     String? // comma separated, etc.
+  commentReplies     String[] // new (PostgreSQL supports array)
   isActive           Boolean  @default(true)
+  totalRuns          Int      @default(0) // new
+  totalDmsSent       Int      @default(0) // new
+  totalButtonClicks  Int      @default(0) // new
   createdAt          DateTime @default(now())
 
   user             User             @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -54,13 +67,13 @@ model Automation {
 
 model AutomationLog {
   id             String   @id @default(cuid())
-  automationId   String
+  automationId   String?
   triggeredBy    String // username of who triggered it
   dmSent         Boolean  @default(false)
   commentReplied Boolean  @default(false)
   createdAt      DateTime @default(now())
 
-  automation Automation @relation(fields: [automationId], references: [id], onDelete: Cascade)
+  automation Automation? @relation(fields: [automationId], references: [id], onDelete: Cascade)
 
   @@index([automationId])
 }
